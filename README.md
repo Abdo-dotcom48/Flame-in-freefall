@@ -1,49 +1,67 @@
 # Flame in Freefall — Research Atlas
 
-A frontend-only React + TypeScript prototype for exploring NASA low-gravity combustion research. It makes no API calls and includes no server, authentication, AI feature, or prediction model.
+A frontend for exploring NASA low-gravity combustion research and querying a private RAG backend.
 
 ## Run locally
 
-Requires Node.js 20 or later and npm.
+Requires Node.js 20+ and `pnpm` (or `npm`).
 
 ```bash
-npm install
-npm run dev
-```
-
-Keep the terminal running while you use the local URL Vite prints. The `127.0.0.1` link only works while that dev-server process is alive. If the page stops responding, run `npm run dev` again; if port 5173 is occupied, Vite will print the alternate local URL it selected.
-
-If npm is unavailable but dependencies are already installed, start the same server directly with:
-
-```bash
-node node_modules/vite/bin/vite.js --configLoader runner --host 127.0.0.1
+pnpm install
+pnpm dev
 ```
 
 For a production build:
 
 ```bash
-npm run build
-npm run preview
+pnpm build
+pnpm preview
 ```
 
-## Backend integration seam
+To deploy to GitHub Pages:
 
-The UI reads through `dataProvider`, exported from `src/data/index.ts`. The current binding points to `mockProvider` in `src/data/mockProvider.ts`.
+```bash
+pnpm deploy
+```
 
-When a backend is ready:
+## Connecting the private RAG backend
 
-1. Add an `ApiDataProvider` in `src/data/apiProvider.ts` that implements the `DataProvider` interface from `src/data/types.ts`.
-2. Have its methods call your backend and return the existing typed shapes. A simple REST contract could be `GET /investigations`, `GET /investigations/:id`, `GET /sources`, `GET /resources`, and `POST /scenarios/analyze`.
-3. Make the scenario endpoint accept a `ScenarioInput` JSON body and return a `ScenarioResult` with its evidence source IDs. The interface also allows a `not-connected` result while analysis is unavailable.
-4. Swap the `dataProvider` binding in `src/data/index.ts` from `mockProvider` to `ApiDataProvider` (optionally using a `VITE_API_BASE_URL` environment variable for the backend URL).
+Keep the **frontend** in this public repo (hosted free on GitHub Pages) and keep the **backend + RAG** in a **separate private GitHub repo** deployed on a backend host (Render, Hugging Face Spaces, Railway, etc.).
 
-The interface includes investigation records, experimental conditions, sources, resources, and scenario results. Preserve `null` for conditions the source does not report. If the backend is hosted on another origin, configure CORS there to allow the frontend origin. Do not put private API keys in `VITE_` variables; those values are included in browser code.
+1. Copy `.env.example` to `.env.local` (for local dev) or set `VITE_API_BASE_URL` in your CI/build environment:
+   ```env
+   VITE_API_BASE_URL=https://your-private-backend.onrender.com
+   ```
+   Never put private LLM API keys in `VITE_` variables—they are bundled into browser code.
+2. On the backend, expose `POST /api/query`:
+   - Request JSON: `{ "query": "How does BASS-II study solid-fuel burning?" }`
+   - Response JSON (accepted fields):
+     ```json
+     {
+       "answer": "Grounded answer text...",
+       "citations": [
+         {
+           "title": "BASS-II: Combustion Science Results on the ISS",
+           "url": "https://ntrs.nasa.gov/...",
+           "investigationId": "bass-ii"
+         }
+       ]
+     }
+     ```
+     (`response` / `result` / `message` are also accepted as aliases for `answer`, and `sources` as an alias for `citations`.)
+3. Enable **CORS** on the backend for:
+   - `http://localhost:5173` (local Vite dev)
+   - `https://abdo-dotcom48.github.io` (GitHub Pages)
 
-Keep source URLs on each record, and use `null` for fields the source does not report. The explorer renders those values as “Not stated in linked source.”
+When `VITE_API_BASE_URL` is unset, the **Ask Atlas** page transparently falls back to a local keyword search over the 10 curated demo records.
 
-## Evidence and prototype notes
+## Data provider seam
 
-- The investigation explorer contains a curated set of illustrative demo records. It is not a complete PSI export, and its display order is not a ranking.
-- The resource library follows the challenge's ten-item resource list and opens external links in a new tab.
-- The expected `outputs/Flame-in-Freefall-Reference/README.md` was not present in the workspace. Sources are linked to NASA pages and reports, NASA PSI, and the published challenge resource list.
-- This independent prototype is not affiliated with or endorsed by NASA. It is not a validated fire prediction or engineering recommendation.
+Structured exploration reads through `dataProvider` in `src/data/index.ts` (currently bound to `mockProvider` in `src/data/mockProvider.ts`). To back the whole explorer with your API, implement `DataProvider` from `src/data/types.ts` in `src/data/apiProvider.ts` and swap the export in `src/data/index.ts`.
+
+Preserve `null` for fields not reported in the linked source—the UI renders them as “Not stated in linked source.”
+
+## Notes
+
+- The explorer currently includes 10 curated illustrative demo records, not a full PSI export.
+- This independent prototype is not affiliated with or endorsed by NASA and is not a validated fire prediction or engineering tool.

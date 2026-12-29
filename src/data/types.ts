@@ -61,6 +61,21 @@ export interface Resource {
   category: 'Research data' | 'Combustion science' | 'Mission history' | 'Technology transfer' | 'Media';
 }
 
+export interface RagCitation {
+  title: string;
+  url?: string;
+  sourceId?: string;
+  investigationId?: string;
+  snippet?: string;
+}
+
+export interface RagQueryResponse {
+  answer: string;
+  citations: RagCitation[];
+  mode: 'live' | 'demo';
+  note?: string;
+}
+
 export interface DataProvider {
   getInvestigations(): Promise<Investigation[]>;
   getInvestigation(id: string): Promise<Investigation | undefined>;
