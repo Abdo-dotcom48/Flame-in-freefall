@@ -2,3 +2,7 @@ node_modules/
 dist/
 .pnpm-store/
 *.tsbuildinfo
+
+.env
+.env.*
+!.env.example
